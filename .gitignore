@@ -1,0 +1,9 @@
+data/
+*.pbix
+*.lnk
+*.zip
+*.abf
+.pbi/
+.venv/
+__pycache__/
+~$*
