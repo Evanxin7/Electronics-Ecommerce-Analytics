@@ -1,0 +1,94 @@
+﻿// DailySales
+订单数 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('DailySales'[Orders]))
+
+每单金额 = DIVIDE([交易金额], [订单数])
+
+恢复金额 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('DailySales'[Restored]))
+
+恢复占比 = DIVIDE([恢复金额], [交易金额])
+
+// ProductDay
+交易金额 = SUM('ProductDay'[Amount])
+
+商品行数 = SUM('ProductDay'[Lines])
+
+商品平均行价 = DIVIDE([交易金额], [商品行数])
+
+单品涉及订单数 = IF(HASONEVALUE('Product'[ProductKey]), SUM('ProductDay'[ProductOrders]))
+
+前七日对应金额 = VAR StartDay = MIN('Calendar'[Date])
+VAR EndDay = MAX('Calendar'[Date])
+VAR DaysInScope = COUNTROWS(VALUES('Calendar'[Date]))
+VAR PrevWindow = FILTER(ALL('Calendar'), 'Calendar'[Date] >= StartDay - 7 && 'Calendar'[Date] <= EndDay - 7)
+RETURN IF(DaysInScope = 7 && EndDay - StartDay = 6 && COUNTROWS('DailySales') = 7 && CALCULATE(COUNTROWS('DailySales'), PrevWindow) = 7, CALCULATE([交易金额], PrevWindow))
+
+交易金额周环比 = IF(NOT ISBLANK([交易金额]), DIVIDE([交易金额] - [前七日对应金额], [前七日对应金额]))
+
+品牌贡献率 = DIVIDE([交易金额],CALCULATE([交易金额], REMOVEFILTERS('Product'[Brand])))
+
+商品排名 = IF(HASONEVALUE('Product'[ProductKey]), RANKX(ALLSELECTED('Product'[ProductKey]), [交易金额], , DESC, Dense))
+
+// Behavior
+浏览次数 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('Behavior'[view]))
+
+加购次数 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('Behavior'[cart]))
+
+购买次数 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('Behavior'[purchase]))
+
+浏览路径 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('Behavior'[Viewed]))
+
+加购路径 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('Behavior'[Carted]))
+
+完成路径 = IF(NOT ISCROSSFILTERED('Product'[ProductKey]), SUM('Behavior'[Bought]))
+
+浏览至加购 = DIVIDE([加购路径], [浏览路径])
+
+加购至购买 = DIVIDE([完成路径], [加购路径])
+
+全程转化率 = DIVIDE([完成路径], [浏览路径])
+
+// PriceDay
+价格带金额 = SUM('PriceDay'[Amount])
+
+价格带行数 = SUM('PriceDay'[Lines])
+
+// Monitor
+偏低天数 = CALCULATE(COUNTROWS('Monitor'), 'Monitor'[Flag] = "偏低")
+
+偏高天数 = CALCULATE(COUNTROWS('Monitor'), 'Monitor'[Flag] = "偏高")
+
+前期均值 = AVERAGE('Monitor'[Mean28])
+
+当日金额 = SUM('Monitor'[Amount])
+
+日增减额 = SUM('Monitor'[Delta])
+
+// DriverSKU
+商品变动额 = SUM('DriverSKU'[Change])
+
+// Holidays
+当日浏览 = CALCULATE(AVERAGE(Holidays[Views]), Holidays[Window] = "当日")
+
+基线浏览 = CALCULATE(AVERAGE(Holidays[Views]), Holidays[Window] = "基线")
+
+浏览相对变化 = DIVIDE([当日浏览]-[基线浏览],[基线浏览])
+
+当日加购 = CALCULATE(AVERAGE(Holidays[Carts]), Holidays[Window] = "当日")
+
+基线加购 = CALCULATE(AVERAGE(Holidays[Carts]), Holidays[Window] = "基线")
+
+加购相对变化 = DIVIDE([当日加购]-[基线加购],[基线加购])
+
+当日购买 = CALCULATE(AVERAGE(Holidays[Purchases]), Holidays[Window] = "当日")
+
+基线购买 = CALCULATE(AVERAGE(Holidays[Purchases]), Holidays[Window] = "基线")
+
+购买相对变化 = DIVIDE([当日购买]-[基线购买],[基线购买])
+
+// Matrix
+行为商品数 = COUNTROWS('Matrix')
+
+商品路径完成率 = DIVIDE(SUM('Matrix'[Bought]),SUM('Matrix'[Viewed]))
+
+商品浏览路径 = SUM('Matrix'[Viewed])
+
